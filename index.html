@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R.A.D.A.R Sulawesi One 2026 — Omset Utama</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-2: #1d6fb8;
+      --ok: #059669;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #243247;
+      --primary: #38bdf8;
+      --primary-2: #0284c7;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: 0.4px; }
+    .brand p { margin: 4px 0 0; font-size: 11px; opacity: 0.9; }
+    .nav-label { font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 10px; text-transform: uppercase; }
+    .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .nav-item {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .nav-item.active { background: var(--surface-2); font-weight: 700; color: var(--primary); }
+    .nav-item.disabled { opacity: 0.55; cursor: not-allowed; }
+    .badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+
+    /* Main */
+    .main { flex: 1; padding: 20px 24px; max-width: 100%; overflow-x: hidden; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .topbar h2 { margin: 0; font-size: 20px; }
+    .topbar .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    button, select, input {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--primary); color: #fff; border-color: transparent; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Filters */
+    .filters {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi .val { font-size: 21px; font-weight: 800; margin-top: 6px; }
+    .kpi .sub { font-size: 12px; margin-top: 4px; color: var(--muted); }
+    .pos { color: var(--ok); }
+    .neg { color: var(--bad); }
+    .warn { color: var(--warn); }
+
+    /* Chart */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+    .panel-head h3 { margin: 0; font-size: 15px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+    }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: rgba(15, 76, 129, 0.04); }
+
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .status-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-active { background: rgba(5, 150, 105, 0.14); color: var(--ok); }
+    .pill-inactive { background: rgba(220, 38, 38, 0.14); color: var(--bad); }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>R.A.D.A.R SULAWESI ONE</h1>
+      <p>Mondelēz • 15 Distributor • Supabase Live</p>
+    </div>
+    <div class="nav-label">17 Tracking Sidebar</div>
+    <ul class="nav-list" id="sidebarNav">
+      <li class="nav-item active"><span>1. Omset Utama</span><span class="badge">LIVE</span></li>
+      <li class="nav-item disabled"><span>2. KPI Monitoring</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>3. Omset Kecamatan</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>4. Tracking EC</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>5. Stock Inventory</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>6. IMS Subbrand</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>7. GreenStores</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>8. Loyalty</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>9. PO Suggest</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>10. Budget Promo</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>11. Visicooler</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>12. Incentive</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>13. Rank Salesman</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>14. Rank Frontliner</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>15. NOO Monitor</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>16. Loss / Risk</span><span class="badge">Soon</span></li>
+      <li class="nav-item disabled"><span>17. Informasi</span><span class="badge">Soon</span></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Omset Utama (Supabase Paginated)</h2>
+        <div class="meta" id="syncMeta">Menyiapkan koneksi ke Supabase...</div>
+      </div>
+      <div class="actions">
+        <button id="btnReset">Reset Filter</button>
+        <button class="primary" id="btnRefresh">Refresh Data</button>
+        <button id="btnTheme">Dark / Light</button>
+      </div>
+    </div>
+
+    <section class="filters">
+      <input id="fSearch" type="search" placeholder="Cari OUTLET_CODE / NAMA / SALESMAN..." />
+      <select id="fDist"><option value="">Semua Distributor (15)</option></select>
+      <select id="fRegency"><option value="">Semua Kabupaten/Kota</option></select>
+      <select id="fStatus">
+        <option value="">Semua STATUS</option>
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="INACTIVE">INACTIVE</option>
+      </select>
+      <select id="fNoo"><option value="">Semua NOO_STAT</option></select>
+      <select id="fRisk"><option value="">Semua LOSS_RISK</option></select>
+      <select id="fLoyalty"><option value="">Semua LOYALTY</option></select>
+      <select id="fAss"><option value="">Semua ASS/RKAO</option></select>
+      <select id="fSalesman"><option value="">Semua SALESMAN</option></select>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="label">Total Target</div>
+        <div class="val" id="kpiTarget">Rp 0</div>
+        <div class="sub" id="kpiOutlets">0 outlet terfilter</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Actual Omset</div>
+        <div class="val" id="kpiActual">Rp 0</div>
+        <div class="sub" id="kpiAvg3m">Avg 3M: Rp 0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">%ACH (vs Target)</div>
+        <div class="val" id="kpiAch">0,0%</div>
+        <div class="sub" id="kpiAchScope">Scope: -</div>
+      </div>
+      <div class="kpi">
+        <div class="label">GAP (Actual - Target)</div>
+        <div class="val" id="kpiGap">Rp 0</div>
+        <div class="sub">Negatif = shortfall</div>
+      </div>
+      <div class="kpi">
+        <div class="label">YoY Growth (vs Last Year)</div>
+        <div class="val" id="kpiYoy">0,0%</div>
+        <div class="sub" id="kpiLastYear">Last Year: Rp 0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Perbandingan Target vs Actual vs Last Year (Halaman Aktif)</h3>
+        <span class="meta" id="chartScopeNote">Top 12 outlet berdasarkan sort</span>
+      </div>
+      <canvas id="omsetChart" height="90"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Detail Outlet (<code>omset_utama</code>)</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label for="pageSize" class="meta">Baris/hal:</label>
+          <select id="pageSize">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="dist_name">DIST_NAME</th>
+              <th data-sort="outlet_code">OUTLET_CODE</th>
+              <th data-sort="outlet_name">OUTLET_NAME</th>
+              <th data-sort="regency">REGENCY</th>
+              <th data-sort="subdistrict">SUBDISTRICT</th>
+              <th data-sort="status">STATUS</th>
+              <th data-sort="noo_stat">NOO_STAT</th>
+              <th data-sort="loss_risk">LOSS_RISK</th>
+              <th data-sort="loyalty">LOYALTY</th>
+              <th data-sort="ass_rkao">ASS/RKAO</th>
+              <th data-sort="salesman">SALESMAN</th>
+              <th data-sort="hari_kunjungan">HARI</th>
+              <th data-sort="pola_kunjungan">POLA</th>
+              <th class="num" data-sort="avg_3m">AVG 3M</th>
+              <th class="num" data-sort="target">TARGET</th>
+              <th class="num" data-sort="actual">ACTUAL</th>
+              <th class="num">GAP</th>
+              <th class="num">%ACH</th>
+              <th class="num" data-sort="last_year">LAST YEAR</th>
+              <th class="num">YoY %</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="20">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div id="pageInfo">Halaman 1</div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnPrev">Sebelumnya</button>
+          <button id="btnNext">Berikutnya</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // GANTI 2 NILAI DI BAWAH DENGAN CREDENTIAL SUPABASE ANDA
+    const SUPABASE_URL = "https://ISI_PROJECT_REF_ANDA.supabase.co";
+    const SUPABASE_ANON_KEY = "ISI_ANON_PUBLIC_KEY_ANDA";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const state = {
+      page: 1,
+      pageSize: 50,
+      totalCount: 0,
+      sortCol: "actual",
+      sortAsc: false,
+      rows: [],
+      chart: null
+    };
+
+    const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(Number(n) || 0);
+
+    const fmtNum = (n) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(Number(n) || 0);
+    const fmtPct = (n) => `${(Number(n) || 0).toFixed(1).replace(".", ",")}%`;
+
+    const calcMetrics = (target, actual, lastYear) => {
+      const t = Number(target) || 0;
+      const a = Number(actual) || 0;
+      const ly = Number(lastYear) || 0;
+      const gap = a - t;
+      const ach = t > 0 ? (a / t) * 100 : 0;
+      const yoy = ly > 0 ? ((a - ly) / ly) * 100 : 0;
+      return { gap, ach, yoy };
+    };
+
+    const getFilters = () => ({
+      search: document.getElementById("fSearch").value.trim(),
+      dist: document.getElementById("fDist").value,
+      regency: document.getElementById("fRegency").value,
+      status: document.getElementById("fStatus").value,
+      noo: document.getElementById("fNoo").value,
+      risk: document.getElementById("fRisk").value,
+      loyalty: document.getElementById("fLoyalty").value,
+      ass: document.getElementById("fAss").value,
+      salesman: document.getElementById("fSalesman").value
+    });
+
+    function applyQueryFilters(query, f) {
+      if (f.dist) query = query.eq("dist_name", f.dist);
+      if (f.regency) query = query.eq("regency", f.regency);
+      if (f.status) query = query.eq("status", f.status);
+      if (f.noo) query = query.eq("noo_stat", f.noo);
+      if (f.risk) query = query.eq("loss_risk", f.risk);
+      if (f.loyalty) query = query.eq("loyalty", f.loyalty);
+      if (f.ass) query = query.eq("ass_rkao", f.ass);
+      if (f.salesman) query = query.eq("salesman", f.salesman);
+      if (f.search) {
+        const s = f.search.replace(/,/g, " ");
+        query = query.or(`outlet_code.ilike.%${s}%,outlet_name.ilike.%${s}%,salesman.ilike.%${s}%`);
+      }
+      return query;
+    }
+
+    async function populateFilterOptions() {
+      const { data, error } = await sb
+        .from("omset_utama")
+        .select("dist_name,regency,noo_stat,loss_risk,loyalty,ass_rkao,salesman")
+        .limit(5000);
+      if (error || !data) return;
+
+      const fill = (id, key, label) => {
+        const el = document.getElementById(id);
+        const cur = el.value;
+        const vals = [...new Set(data.map(r => r[key]).filter(Boolean))].sort();
+        el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join("");
+        el.value = cur;
+      };
+      fill("fDist", "dist_name", "Semua Distributor (15)");
+      fill("fRegency", "regency", "Semua Kabupaten/Kota");
+      fill("fNoo", "noo_stat", "Semua NOO_STAT");
+      fill("fRisk", "loss_risk", "Semua LOSS_RISK");
+      fill("fLoyalty", "loyalty", "Semua LOYALTY");
+      fill("fAss", "ass_rkao", "Semua ASS/RKAO");
+      fill("fSalesman", "salesman", "Semua SALESMAN");
+    }
+
+    async function loadKpi(f, fallbackRows) {
+      const { data, error } = await sb.rpc("get_omset_kpi", {
+        p_dist: f.dist || null,
+        p_regency: f.regency || null,
+        p_status: f.status || null,
+        p_noo: f.noo || null,
+        p_risk: f.risk || null,
+        p_loyalty: f.loyalty || null,
+        p_ass: f.ass || null,
+        p_salesman: f.salesman || null,
+        p_search: f.search || null
+      });
+
+      let kpi;
+      let scopeText = "Scope: Seluruh data terfilter (RPC)";
+      if (!error && data && data[0]) {
+        kpi = data[0];
+      } else {
+        scopeText = "Scope: Halaman aktif (buat RPC get_omset_kpi untuk total penuh)";
+        const sumAvg = fallbackRows.reduce((a, r) => a + (Number(r.avg_3m) || 0), 0);
+        const sumT = fallbackRows.reduce((a, r) => a + (Number(r.target) || 0), 0);
+        const sumA = fallbackRows.reduce((a, r) => a + (Number(r.actual) || 0), 0);
+        const sumLy = fallbackRows.reduce((a, r) => a + (Number(r.last_year) || 0), 0);
+        const m = calcMetrics(sumT, sumA, sumLy);
+        kpi = {
+          total_outlets: state.totalCount || fallbackRows.length,
+          sum_avg_3m: sumAvg,
+          sum_target: sumT,
+          sum_actual: sumA,
+          sum_last_year: sumLy,
+          gap: m.gap,
+          ach_pct: m.ach,
+          yoy_pct: m.yoy
+        };
+      }
+
+      document.getElementById("kpiTarget").textContent = fmtIDR(kpi.sum_target);
+      document.getElementById("kpiOutlets").textContent = `${fmtNum(kpi.total_outlets)} outlet terfilter`;
+      document.getElementById("kpiActual").textContent = fmtIDR(kpi.sum_actual);
+      document.getElementById("kpiAvg3m").textContent = `Avg 3M: ${fmtIDR(kpi.sum_avg_3m)}`;
+
+      const achEl = document.getElementById("kpiAch");
+      achEl.textContent = fmtPct(kpi.ach_pct);
+      achEl.className = `val ${kpi.ach_pct >= 100 ? "pos" : kpi.ach_pct >= 85 ? "warn" : "neg"}`;
+      document.getElementById("kpiAchScope").textContent = scopeText;
+
+      const gapEl = document.getElementById("kpiGap");
+      gapEl.textContent = fmtIDR(kpi.gap);
+      gapEl.className = `val ${Number(kpi.gap) >= 0 ? "pos" : "neg"}`;
+
+      const yoyEl = document.getElementById("kpiYoy");
+      yoyEl.textContent = `${Number(kpi.yoy_pct) >= 0 ? "+" : ""}${fmtPct(kpi.yoy_pct)}`;
+      yoyEl.className = `val ${Number(kpi.yoy_pct) >= 0 ? "pos" : "neg"}`;
+      document.getElementById("kpiLastYear").textContent = `Last Year: ${fmtIDR(kpi.sum_last_year)}`;
+    }
+
+    function renderChart(rows) {
+      const top = rows.slice(0, 12);
+      const labels = top.map(r => r.outlet_name || r.outlet_code);
+      const targets = top.map(r => Number(r.target) || 0);
+      const actuals = top.map(r => Number(r.actual) || 0);
+      const lastYears = top.map(r => Number(r.last_year) || 0);
+
+      const ctx = document.getElementById("omsetChart").getContext("2d");
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "TARGET", data: targets, backgroundColor: "#94a3b8" },
+            { label: "ACTUAL", data: actuals, backgroundColor: "#0f4c81" },
+            { label: "LAST YEAR", data: lastYears, backgroundColor: "#10b981" }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "top" } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById("tableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="20">Tidak ada data sesuai filter.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const m = calcMetrics(r.target, r.actual, r.last_year);
+        const pill = String(r.status).toUpperCase() === "ACTIVE"
+          ? `<span class="status-pill pill-active">ACTIVE</span>`
+          : `<span class="status-pill pill-inactive">${r.status || "-"}</span>`;
+        return `
+          <tr>
+            <td>${r.dist_name || "-"}</td>
+            <td><strong>${r.outlet_code}</strong></td>
+            <td>${r.outlet_name || "-"}</td>
+            <td>${r.regency || "-"}</td>
+            <td>${r.subdistrict || "-"}</td>
+            <td>${pill}</td>
+            <td>${r.noo_stat || "-"}</td>
+            <td>${r.loss_risk || "-"}</td>
+            <td>${r.loyalty || "-"}</td>
+            <td>${r.ass_rkao || "-"}</td>
+            <td>${r.salesman || "-"}</td>
+            <td>${r.hari_kunjungan || "-"}</td>
+            <td>${r.pola_kunjungan || "-"}</td>
+            <td class="num">${fmtNum(r.avg_3m)}</td>
+            <td class="num">${fmtNum(r.target)}</td>
+            <td class="num"><strong>${fmtNum(r.actual)}</strong></td>
+            <td class="num ${m.gap >= 0 ? "pos" : "neg"}">${fmtNum(m.gap)}</td>
+            <td class="num ${m.ach >= 100 ? "pos" : m.ach >= 85 ? "warn" : "neg"}">${fmtPct(m.ach)}</td>
+            <td class="num">${fmtNum(r.last_year)}</td>
+            <td class="num ${m.yoy >= 0 ? "pos" : "neg"}">${m.yoy >= 0 ? "+" : ""}${fmtPct(m.yoy)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadDashboard() {
+      const f = getFilters();
+      const from = (state.page - 1) * state.pageSize;
+      const to = from + state.pageSize - 1;
+
+      document.getElementById("syncMeta").textContent = "Memuat data dari Supabase...";
+      let query = sb
+        .from("omset_utama")
+        .select("*", { count: "exact" })
+        .order(state.sortCol, { ascending: state.sortAsc })
+        .range(from, to);
+
+      query = applyQueryFilters(query, f);
+      const { data, count, error } = await query;
+
+      if (error) {
+        document.getElementById("syncMeta").textContent = `Error Supabase: ${error.message}`;
+        document.getElementById("tableBody").innerHTML = `<tr><td colspan="20">Gagal memuat data. Cek URL, Anon Key, dan RLS policy.</td></tr>`;
+        return;
+      }
+
+      state.rows = data || [];
+      state.totalCount = count || 0;
+
+      renderTable(state.rows);
+      renderChart(state.rows);
+      await loadKpi(f, state.rows);
+
+      const totalPages = Math.max(1, Math.ceil(state.totalCount / state.pageSize));
+      document.getElementById("pageInfo").textContent =
+        `Halaman ${state.page} dari ${totalPages} • Menampilkan ${from + 1}–${Math.min(to + 1, state.totalCount)} dari ${fmtNum(state.totalCount)} outlet`;
+      document.getElementById("btnPrev").disabled = state.page <= 1;
+      document.getElementById("btnNext").disabled = state.page >= totalPages;
+      document.getElementById("syncMeta").textContent =
+        `Terhubung ke Supabase • Sort: ${state.sortCol} (${state.sortAsc ? "ASC" : "DESC"}) • ${new Date().toLocaleTimeString("id-ID")}`;
+    }
+
+    // Event listeners
+    ["fDist", "fRegency", "fStatus", "fNoo", "fRisk", "fLoyalty", "fAss", "fSalesman"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => { state.page = 1; loadDashboard(); });
+    });
+    let searchTimer;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { state.page = 1; loadDashboard(); }, 300);
+    });
+    document.getElementById("pageSize").addEventListener("change", (e) => {
+      state.pageSize = Number(e.target.value);
+      state.page = 1;
+      loadDashboard();
+    });
+    document.getElementById("btnPrev").addEventListener("click", () => { if (state.page > 1) { state.page--; loadDashboard(); } });
+    document.getElementById("btnNext").addEventListener("click", () => { state.page++; loadDashboard(); });
+    document.getElementById("btnRefresh").addEventListener("click", async () => { await populateFilterOptions(); await loadDashboard(); });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      ["fSearch", "fDist", "fRegency", "fStatus", "fNoo", "fRisk", "fLoyalty", "fAss", "fSalesman"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      state.page = 1;
+      loadDashboard();
+    });
+    document.querySelectorAll("th[data-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const col = th.dataset.sort;
+        if (state.sortCol === col) state.sortAsc = !state.sortAsc;
+        else { state.sortCol = col; state.sortAsc = false; }
+        state.page = 1;
+        loadDashboard();
+      });
+    });
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    });
+
+    (async () => {
+      await populateFilterOptions();
+      await loadDashboard();
+    })();
+  </script>
+</body>
+</html>
